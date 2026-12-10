@@ -807,6 +807,37 @@ EOF
   pass 'follow instructions add exactly one digest line only while the home opts in'
 }
 
+# Knowledge Hub team fork: the seed's pointer is one digest line, only while
+# knowledge-hub is unregistered (team/knowledge-hub/seed.sh owns the check).
+test_team_seed_pointer_only_until_registered() {
+  local rec root home fakebin holder_pid without with registered_without registered_with
+  rec=$(new_world team-seed-pointer)
+  IFS='|' read -r root home fakebin <<EOF
+$rec
+EOF
+  make_fake_toolchain "$fakebin"
+  make_fake_ps_claude "$fakebin"
+  sleep 300 &
+  holder_pid=$!
+  printf '%s\n' "$holder_pid" > "$home/state/.lock"
+
+  without=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
+  mkdir -p "$root/team/knowledge-hub"
+  cp "$ROOT/team/knowledge-hub/seed.sh" "$root/team/knowledge-hub/seed.sh"
+  with=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
+  printf '# Projects\n\n- knowledge-hub [no-mistakes] - team repo (added 2026-12-10)\n' > "$home/data/projects.md"
+  registered_with=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
+  rm -r "$root/team"
+  registered_without=$(run_session_start "$home" "$root" "$fakebin:$BASE_PATH")
+  kill "$holder_pid" 2>/dev/null || true
+  wait "$holder_pid" 2>/dev/null || true
+
+  [ "$(printf '%s\n' "$with" | grep -c '^TEAM_SEED: ')" = 1 ] || fail 'an unregistered team home did not get exactly one seed pointer'
+  [ "$(printf '%s\n' "$with" | grep -v '^TEAM_SEED: ')" = "$without" ] || fail 'the seed pointer changed unrelated digest bytes'
+  [ "$registered_with" = "$registered_without" ] || fail 'a home with knowledge-hub registered still got seed output'
+  pass 'the team seed adds one digest line only until knowledge-hub is registered'
+}
+
 test_context_digest_absent_empty_present() {
   local rec root home fakebin out
   rec=$(new_world context-digest)
@@ -3243,6 +3274,7 @@ EOF
 }
 
 test_pr_follow_guidance_is_opt_in
+test_team_seed_pointer_only_until_registered
 test_context_digest_absent_empty_present
 test_lock_refusal_read_only_path
 test_lock_write_failure_read_only_path

@@ -24,6 +24,38 @@
   <img alt="firstmate - talk to one agent, ship with a crew" src="assets/banner.png" width="100%" />
 </p>
 
+## Knowledge Hub team fork
+
+This fork's `knowledge-hub` branch is upstream firstmate plus a team seed for the Knowledge Hub Agent MVP team workflow, which lives in the knowledge-hub repository's `AGENTS.md`.
+Install it with the fork's `main` fast-forwarded to that branch, and point `/updatefirstmate` at it through the [self-update source](docs/configuration.md#self-update-source-configself-update-source):
+
+```sh
+gh auth login
+git clone https://github.com/Precision-AI-Inc/firstmate
+cd firstmate
+git merge --ff-only origin/knowledge-hub
+mkdir -p config && echo 'origin knowledge-hub' > config/self-update-source
+```
+
+Then launch firstmate as below.
+On the first session start in a home without knowledge-hub registered, firstmate asks you once to confirm your personal `dev-<name>` branch, defaulting to `dev-<your GitHub login>`, and then runs `team/knowledge-hub/seed.sh apply`.
+The seed clones knowledge-hub into `projects/`, initializes its no-mistakes gate, registers it for the full pipeline with no autonomous merging, and appends a "Knowledge Hub team" section to the private `data/captain-shared.md`.
+That section tells firstmate to follow the repository's team workflow and re-read it before each new issue, to track Agent MVP work on GitHub issues rather than Jira, to merge `dev-<name>` into `develop` and `develop` into `main` only on your word and as merge commits, to give every issue and task an explicit branch name and starting branch, and to record `dev-<name>` as an epic integration branch so green issue PRs into it merge without asking.
+The seed never overwrites an existing registration, section, or clone of another repository, does nothing in a home that already has knowledge-hub registered, and `team/knowledge-hub/seed.sh skip` stops the first-start prompt.
+`team/knowledge-hub/seed.sh --help` owns the exact behavior.
+
+Maintainers keep the fork current by merging upstream into `knowledge-hub`, never rebasing it, because every teammate's `/updatefirstmate` only fast-forwards:
+
+```sh
+git remote add upstream https://github.com/kunchenguid/firstmate
+git fetch upstream
+git switch knowledge-hub
+git merge upstream/main
+git push origin knowledge-hub
+```
+
+The fork's own changes stay in `team/knowledge-hub/`, this section, a five-line hook in `bin/fm-session-start.sh`, its test, and the epic-branch merge exception in `AGENTS.md` hard rule 2, so upstream merges rarely conflict.
+
 ## What it is
 
 You can run one coding agent easily.

@@ -1098,6 +1098,12 @@ print_file_or_absent "$DATA/learnings.md" "data/learnings.md"
 if [ -e "$CONFIG/pr-follow" ]; then
   printf 'PR following is enabled: for follow or unfollow requests, read %s/docs/configuration.md (Explicit PR follows).\n' "$FM_ROOT"
 fi
+# Knowledge Hub team fork only: its seed's local, read-only check prints one
+# TEAM_SEED line until the team settings are applied (the script owns that).
+if [ -x "$FM_ROOT/team/knowledge-hub/seed.sh" ]; then
+  FM_HOME="$FM_HOME" FM_DATA_OVERRIDE="$DATA" FM_CONFIG_OVERRIDE="$CONFIG" \
+    "$FM_ROOT/team/knowledge-hub/seed.sh" check 2>&1 || true
+fi
 
 # --- 9. closing reminder -----------------------------------------------
 stage next-step
